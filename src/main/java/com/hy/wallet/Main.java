@@ -1,6 +1,8 @@
 package com.hy.wallet;
 
 import com.hy.wallet.core.WalletGenerator;
+import com.hy.wallet.i18n.Language;
+import com.hy.wallet.i18n.Messages;
 import com.hy.wallet.model.WalletInfo;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -9,182 +11,242 @@ import java.util.List;
 import java.util.Scanner;
 
 /**
- * 主程序入口类
- * 负责提供控制台交互菜单，支持生成单个或批量钱包，并按指定模板输出。
+ * Main entry class.
+ * Provides a console interactive menu supporting single or batch wallet generation,
+ * and prints wallets with the specified output template.
+ * On startup, the user first selects the interface language (English/Chinese),
+ * then enters the function menu.
  */
 public class Main {
     private static final Logger log = LoggerFactory.getLogger(Main.class);
 
     /**
-     * 应用程序入口方法。
-     * 运行方式：java -jar hy-wallet-generate.jar
-     * 提供两种功能：
-     * 1) 生成1个钱包
-     * 2) 批量生成钱包（输入生成数量）
+     * Application entry point.
+     * Run with: java -jar hy-wallet-generate.jar
+     * Startup flow:
+     * 1) Select interface language (1. English / 2. Chinese)
+     * 2) Enter the function menu:
+     *    1) Generate 1 wallet
+     *    2) Batch generate wallets (enter quantity)
+     *    3) Generate wallet from mnemonic
+     *    4) Derive wallet at specified index
+     *    5) Exit
      *
-     * @param args 启动参数（不使用）
+     * @param args startup arguments (unused)
      */
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
+
+        Language lang = selectLanguage(scanner);
+        System.out.println(Messages.get(Messages.LANG_SELECTED, lang));
+        System.out.println(); // blank line for readability
+
         WalletGenerator generator = new WalletGenerator();
+        runMainMenu(scanner, generator, lang);
+    }
 
+    /**
+     * Language selection screen (defaults to English display for global users).
+     * @param scanner input stream
+     * @return selected language
+     */
+    private static Language selectLanguage(Scanner scanner) {
         while (true) {
-            try {
-                System.out.println("================= HY Web3 钱包生成工具 =================");
-                System.out.println("请选择功能：");
-                System.out.println("1. 生成1个钱包");
-                System.out.println("2. 批量生成钱包（需输入生成数量）");
-                System.out.println("3. 通过助记词生成钱包（输入12个英文单词）");
-                System.out.println("4. 派生指定索引的钱包（输入助记词和索引号）");
-                System.out.println("5. 退出");
-                System.out.print("请输入选项(1/2/3/4/5): ");
+            System.out.println("================ HY Web3 Wallet Generator =================");
+            System.out.println("Please select language:");
+            System.out.println("1. English");
+            System.out.println("2. 中文");
+            System.out.print("Enter your choice (1/2): ");
 
-                String option = scanner.nextLine().trim();
-                switch (option) {
-                    case "1" -> {
-                        WalletInfo wallet = generator.generateOne();
-                        printWallet(wallet, 1, true);
-                    }
-                    case "2" -> {
-                        System.out.print("请输入生成数量(正整数): ");
-                        String countStr = scanner.nextLine().trim();
-                        try {
-                            int count = Integer.parseInt(countStr);
-                            if (count <= 0) {
-                                System.err.println("数量必须为正整数！");
-                                break;
-                            }
-                            List<WalletInfo> wallets = generator.generateBatch(count);
-                            for (int i = 0; i < wallets.size(); i++) {
-                                printWallet(wallets.get(i), i + 1, false);
-                            }
-                        } catch (NumberFormatException e) {
-                            System.err.println("输入无效，请输入正整数！");
-                        }
-                    }
-                    case "3" -> {
-                        System.out.println("请输入12个英文助记词（单词之间使用单个空格分隔）:");
-                        String line = scanner.nextLine().trim();
-                        List<String> mnemonic = parseAndValidateMnemonic(line);
-                        if (mnemonic == null) break;
-                        WalletInfo wallet = generator.generateFromMnemonic(mnemonic);
-                        printWallet(wallet, 1, true);
-                    }
-                    case "4" -> {
-                        System.out.println("请输入12个英文助记词（单词之间使用单个空格分隔）:");
-                        String line = scanner.nextLine().trim();
-                        List<String> mnemonic = parseAndValidateMnemonic(line);
-                        if (mnemonic == null) break;
-
-                        System.out.print("请输入地址索引号(非负整数): ");
-                        String indexStr = scanner.nextLine().trim();
-                        try {
-                            int index = Integer.parseInt(indexStr);
-                            if (index < 0) {
-                                System.err.println("索引号必须为非负整数！");
-                                break;
-                            }
-                            WalletInfo wallet = generator.generateFromMnemonic(mnemonic, index);
-                            printWallet(wallet, 1, true);
-                        } catch (NumberFormatException e) {
-                            System.err.println("索引号格式错误！");
-                        }
-                    }
-                    case "5", "退出" -> {
-                        System.out.println("程序已退出。");
-                        return;
-                    }
-                    default -> System.err.println("输入无效，请重新选择");
+            String option = scanner.nextLine().trim();
+            switch (option.toLowerCase()) {
+                case "1", "en", "english" -> {
+                    return Language.EN;
                 }
-                System.out.println(); // 换行，方便阅读
-            } catch (Exception e) {
-                log.error("程序运行出现异常", e);
-                System.err.println("发生错误: " + e.getMessage());
+                case "2", "zh", "中文", "chinese" -> {
+                    return Language.ZH_CN;
+                }
+                default -> System.err.println("Invalid input, please try again.");
             }
         }
     }
 
     /**
-     * 解析并校验助记词
-     * @param line 输入行
-     * @return 助记词列表，校验失败返回null
+     * Main function menu loop (text shown in the selected language).
+     * @param scanner input stream
+     * @param generator wallet generator
+     * @param lang interface language
      */
-    private static List<String> parseAndValidateMnemonic(String line) {
-        // 检查是否为单个空格分隔的12个词
+    private static void runMainMenu(Scanner scanner, WalletGenerator generator, Language lang) {
+        while (true) {
+            try {
+                System.out.println(Messages.get(Messages.BANNER, lang));
+                System.out.println(Messages.get(Messages.MENU_TITLE, lang));
+                System.out.println(Messages.get(Messages.MENU_OPT1, lang));
+                System.out.println(Messages.get(Messages.MENU_OPT2, lang));
+                System.out.println(Messages.get(Messages.MENU_OPT3, lang));
+                System.out.println(Messages.get(Messages.MENU_OPT4, lang));
+                System.out.println(Messages.get(Messages.MENU_OPT5, lang));
+                System.out.print(Messages.get(Messages.MENU_PROMPT, lang));
+
+                String option = scanner.nextLine().trim();
+                // accept the number or the exit word of the selected language
+                String exitWord = lang == Language.ZH_CN ? "退出" : "exit";
+                if (option.equals("5") || option.equalsIgnoreCase(exitWord)) {
+                    System.out.println(Messages.get(Messages.MSG_EXIT, lang));
+                    return;
+                }
+                switch (option) {
+                    case "1" -> {
+                        WalletInfo wallet = generator.generateOne(lang);
+                        printWallet(wallet, 1, true, lang);
+                    }
+                    case "2" -> {
+                        System.out.print(Messages.get(Messages.PROMPT_COUNT, lang));
+                        String countStr = scanner.nextLine().trim();
+                        try {
+                            int count = Integer.parseInt(countStr);
+                            if (count <= 0) {
+                                System.err.println(Messages.get(Messages.ERR_COUNT_NOT_POSITIVE, lang));
+                                break;
+                            }
+                            List<WalletInfo> wallets = generator.generateBatch(count, lang);
+                            for (int i = 0; i < wallets.size(); i++) {
+                                printWallet(wallets.get(i), i + 1, false, lang);
+                            }
+                        } catch (NumberFormatException e) {
+                            System.err.println(Messages.get(Messages.ERR_COUNT_INVALID, lang));
+                        }
+                    }
+                    case "3" -> {
+                        System.out.println(Messages.get(Messages.PROMPT_MNEMONIC, lang));
+                        String line = scanner.nextLine().trim();
+                        List<String> mnemonic = parseAndValidateMnemonic(line, lang);
+                        if (mnemonic == null) break;
+                        WalletInfo wallet = generator.generateFromMnemonic(mnemonic, lang);
+                        printWallet(wallet, 1, true, lang);
+                    }
+                    case "4" -> {
+                        System.out.println(Messages.get(Messages.PROMPT_MNEMONIC, lang));
+                        String line = scanner.nextLine().trim();
+                        List<String> mnemonic = parseAndValidateMnemonic(line, lang);
+                        if (mnemonic == null) break;
+
+                        System.out.print(Messages.get(Messages.PROMPT_INDEX, lang));
+                        String indexStr = scanner.nextLine().trim();
+                        try {
+                            int index = Integer.parseInt(indexStr);
+                            if (index < 0) {
+                                System.err.println(Messages.get(Messages.ERR_INDEX_NEGATIVE, lang));
+                                break;
+                            }
+                            WalletInfo wallet = generator.generateFromMnemonic(mnemonic, index, lang);
+                            printWallet(wallet, 1, true, lang);
+                        } catch (NumberFormatException e) {
+                            System.err.println(Messages.get(Messages.ERR_INDEX_INVALID, lang));
+                        }
+                    }
+                    default -> System.err.println(Messages.get(Messages.ERR_INVALID_OPTION, lang));
+                }
+                System.out.println(); // blank line for readability
+            } catch (Exception e) {
+                log.error("Unexpected error occurred", e);
+                System.err.println(Messages.get(Messages.ERR_GENERIC, lang) + e.getMessage());
+            }
+        }
+    }
+
+    /**
+     * Parse and validate the mnemonic phrase.
+     * @param line input line
+     * @param lang interface language
+     * @return mnemonic word list, or null if validation fails
+     */
+    private static List<String> parseAndValidateMnemonic(String line, Language lang) {
+        // check for exactly 12 words separated by single spaces
         if (!line.matches("(?i)^[a-z]+( [a-z]+){11}$")) {
-            System.err.println("输入格式错误：必须为12个英文单词，且使用单个空格分隔。/ Format error: Must be 12 English words separated by single spaces.");
+            System.err.println(Messages.get(Messages.ERR_MNEMONIC_FORMAT, lang));
             return null;
         }
         String[] parts = line.split(" ");
         List<String> mnemonic = new java.util.ArrayList<>();
         for (String p : parts)
             mnemonic.add(p.toLowerCase());
-        // 使用bitcoinj进行BIP39严格校验（词表与校验和）
+        // strict BIP39 validation via bitcoinj (wordlist and checksum)
         try {
             org.bitcoinj.crypto.MnemonicCode.INSTANCE.check(mnemonic);
             return mnemonic;
         } catch (org.bitcoinj.crypto.MnemonicException.MnemonicLengthException e) {
-            System.err.println("助记词长度错误：" + e.getMessage());
+            System.err.println(Messages.get(Messages.ERR_MNEMONIC_LENGTH, lang) + e.getMessage());
         } catch (org.bitcoinj.crypto.MnemonicException.MnemonicWordException e) {
-            System.err.println("存在非BIP39标准英文单词：" + e.getMessage());
+            System.err.println(Messages.get(Messages.ERR_MNEMONIC_WORD, lang) + e.getMessage());
         } catch (org.bitcoinj.crypto.MnemonicException.MnemonicChecksumException e) {
-            System.err.println("助记词校验失败（checksum错误）：" + e.getMessage());
+            System.err.println(Messages.get(Messages.ERR_MNEMONIC_CHECKSUM, lang) + e.getMessage());
         } catch (Exception e) {
-            System.err.println("助记词校验异常：" + e.getMessage());
+            System.err.println(Messages.get(Messages.ERR_MNEMONIC_UNKNOWN, lang) + e.getMessage());
         }
         return null;
     }
 
     /**
-     * 按指定输出模板打印单个钱包信息。
+     * Print a single wallet's information with the specified output template.
      *
-     * @param wallet           钱包信息对象
-     * @param index            序号，从1开始
-     * @param enableValidation 是否显示验证报告
+     * @param wallet           wallet information object
+     * @param index            sequence number, starting from 1
+     * @param enableValidation whether to show the validation report
+     * @param lang             interface language
      */
-    private static void printWallet(WalletInfo wallet, int index, boolean enableValidation) {
+    private static void printWallet(WalletInfo wallet, int index, boolean enableValidation, Language lang) {
         String border = "=".repeat(80);
         String subBorder = "-".repeat(80);
-        
+
         System.out.println(border);
-        System.out.printf(" 🌟 钱包序号: %d%n", index);
+        System.out.printf(Messages.get(Messages.WALLET_NO, lang) + "%n", index);
         System.out.println(subBorder);
-        
-        // 助记词部分
-        System.out.println(" [助记词 / Mnemonic]");
+
+        // mnemonic section
+        System.out.println(Messages.get(Messages.WALLET_MNEMONIC, lang));
         System.out.println(" " + String.join(" ", wallet.getMnemonic()));
         System.out.println(subBorder);
 
-        // 地址与私钥部分
-        String format = " %-20s | %s%n";
-        System.out.println(" [链 / Chain]          | [地址 / Address] & [私钥 / Private Key]");
+        // address and private key section
+        System.out.println(Messages.get(Messages.WALLET_HEADER, lang));
         System.out.println(subBorder);
-        
-        printRow("BTC (Legacy)", wallet.getBtcLegacyAddress(), wallet.getBtcLegacyWif());
-        printRow("BTC (SegWit)", wallet.getBtcSegwitAddress(), wallet.getBtcSegwitWif());
-        printRow("ETH (EVM)", wallet.getEthAddress(), wallet.getEthPrivateHex());
-        printRow("SOL (Solana)", wallet.getSolAddress(), wallet.getSolPrivate());
-        printRow("TRON (TRC20)", wallet.getTronAddress(), wallet.getTronPrivateHex());
-        
+
+        printRow("BTC (Legacy)", wallet.getBtcLegacyAddress(), wallet.getBtcLegacyWif(), lang);
+        printRow("BTC (SegWit)", wallet.getBtcSegwitAddress(), wallet.getBtcSegwitWif(), lang);
+        printRow("ETH (EVM)", wallet.getEthAddress(), wallet.getEthPrivateHex(), lang);
+        printRow("SOL (Solana)", wallet.getSolAddress(), wallet.getSolPrivate(), lang);
+        printRow("TRON (TRC20)", wallet.getTronAddress(), wallet.getTronPrivateHex(), lang);
+
         System.out.println(border);
 
-        // 追加严格验证报告
+        // append the strict validation report
         if (enableValidation) {
             try {
-                String report = com.hy.wallet.validation.Validator.validateWallet(wallet);
-                System.out.println("\n [验证报告]");
+                String report = com.hy.wallet.validation.Validator.validateWallet(wallet, lang);
+                System.out.println("\n" + Messages.get(Messages.WALLET_REPORT_TITLE, lang));
                 System.out.println(subBorder);
                 System.out.println(report);
                 System.out.println(border);
             } catch (Exception e) {
-                System.out.println("[验证] 发生错误: " + e.getMessage());
+                System.out.println(Messages.get(Messages.WALLET_REPORT_ERROR, lang) + e.getMessage());
             }
         }
     }
 
-    private static void printRow(String chain, String address, String privateKey) {
-        System.out.printf(" %-20s | Addr: %s%n", chain, address);
-        System.out.printf(" %-20s | Priv: %s%n", "", privateKey);
-        System.out.println("-".repeat(80)); // 每行之间的分隔符
+    /**
+     * Print the address and private key rows of a single chain.
+     * @param chain chain name (technical term, identical in both languages)
+     * @param address address
+     * @param privateKey private key
+     * @param lang interface language
+     */
+    private static void printRow(String chain, String address, String privateKey, Language lang) {
+        String addrLabel = Messages.get(Messages.WALLET_ADDR, lang);
+        String privLabel = Messages.get(Messages.WALLET_PRIV, lang);
+        System.out.printf(" %-20s | %s%s%n", chain, addrLabel, address);
+        System.out.printf(" %-20s | %s%s%n", "", privLabel, privateKey);
+        System.out.println("-".repeat(80)); // separator between rows
     }
 }

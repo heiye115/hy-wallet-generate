@@ -8,30 +8,31 @@ import org.bouncycastle.crypto.params.Ed25519PublicKeyParameters;
 import java.util.Arrays;
 
 /**
- * Solana服务类
- * 使用SLIP-0010 Ed25519硬化派生规则，路径 m/44'/501'/0'/0' 生成Keypair。
- * 地址即为Ed25519公钥的Base58表示；私钥以Base58格式输出（64字节密钥，含公钥部分）。
+ * Solana service.
+ * Generates a keypair using SLIP-0010 Ed25519 hardened derivation, path m/44'/501'/0'/0'.
+ * The address is the Base58 representation of the Ed25519 public key; the private key is
+ * output in Base58 format (64-byte secret key, including the public key part).
  */
 public class SolanaService {
 
     /**
-     * Solana地址与私钥封装
-     * 
-     * @param address        Base58地址（公钥）
-     * @param privateEncoded Base58编码的64字节私钥（secret key）
+     * Solana address and private key pair.
+     *
+     * @param address        Base58 address (public key)
+     * @param privateEncoded Base58-encoded 64-byte private key (secret key)
      */
     public record SolPair(String address, String privateEncoded) {
     }
 
     /**
-     * 生成Solana地址与私钥
-     * 
-     * @param seedBytes BIP32种子
-     * @param index 账户索引（m/44'/501'/index'/0'）
-     * @return 地址与私钥
+     * Generate a Solana address and private key.
+     *
+     * @param seedBytes BIP32 seed
+     * @param index account index (m/44'/501'/index'/0')
+     * @return address and private key
      */
     public static SolPair generateSol(byte[] seedBytes, int index) {
-        // 路径：m/44'/501'/index'/0'
+        // path: m/44'/501'/index'/0'
         Slip10Ed25519.Node master = Slip10Ed25519.master(seedBytes);
         Slip10Ed25519.Node m44 = Slip10Ed25519.deriveHardened(master, 44);
         Slip10Ed25519.Node c501 = Slip10Ed25519.deriveHardened(m44, 501);
@@ -45,7 +46,8 @@ public class SolanaService {
         byte[] pubBytes = pub.getEncoded();
         String address = Base58.encode(pubBytes);
 
-        // Solana常见的私钥导出为64字节（32私钥+32公钥），这里按此方式输出Base58，兼容常见工具
+        // Solana commonly exports private keys as 64 bytes (32 priv + 32 pub);
+        // output Base58 in this format for compatibility with common tools
         byte[] secret64 = new byte[64];
         System.arraycopy(privKey32, 0, secret64, 0, 32);
         System.arraycopy(pubBytes, 0, secret64, 32, 32);

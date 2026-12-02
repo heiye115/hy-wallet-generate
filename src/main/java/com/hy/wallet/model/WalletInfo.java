@@ -3,11 +3,12 @@ package com.hy.wallet.model;
 import java.util.List;
 
 /**
- * 钱包信息模型类
- * 封装单个钱包的助记词、各链地址以及对应私钥/密钥格式。
+ * Wallet information model class.
+ * Encapsulates the mnemonic of a single wallet, addresses of all chains, and the
+ * corresponding private key / key formats.
  */
 public class WalletInfo {
-    // 助记词（12个英文单词）
+    // mnemonic (12 English words)
     private List<String> mnemonic;
 
     // BTC - Legacy (P2PKH)
@@ -31,16 +32,16 @@ public class WalletInfo {
     private String tronPrivateHex;
 
     /**
-     * 获取助记词
-     * @return 12个助记词单词列表
+     * Get the mnemonic.
+     * @return list of 12 mnemonic words
      */
     public List<String> getMnemonic() {
         return mnemonic;
     }
 
     /**
-     * 设置助记词
-     * @param mnemonic 助记词列表
+     * Set the mnemonic.
+     * @param mnemonic mnemonic word list
      */
     public void setMnemonic(List<String> mnemonic) {
         this.mnemonic = mnemonic;
@@ -126,4 +127,3 @@ public class WalletInfo {
         this.tronPrivateHex = tronPrivateHex;
     }
 }
-

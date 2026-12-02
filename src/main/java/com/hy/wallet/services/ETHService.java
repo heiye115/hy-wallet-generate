@@ -10,29 +10,30 @@ import com.hy.wallet.utils.EthChecksum;
 import java.math.BigInteger;
 
 /**
- * ETH服务类
- * 使用BIP44路径 m/44'/60'/0'/0/0 派生secp256k1私钥，并计算标准以太坊地址。
+ * ETH service.
+ * Derives a secp256k1 private key using the BIP44 path m/44'/60'/0'/0/0 and
+ * computes a standard Ethereum address.
  */
 public class ETHService {
 
     /**
-     * ETH地址与私钥封装
-     * 
-     * @param address    地址（0x前缀）
-     * @param privateHex 私钥（16进制，0x前缀）
+     * ETH address and private key pair.
+     *
+     * @param address    address (0x-prefixed)
+     * @param privateHex private key (hex, 0x-prefixed)
      */
     public record EthPair(String address, String privateHex) {
     }
 
     /**
-     * 生成ETH地址与私钥
-     * 
-     * @param seedBytes BIP32种子
-     * @param index 地址索引
-     * @return 地址与私钥
+     * Generate an ETH address and private key.
+     *
+     * @param seedBytes BIP32 seed
+     * @param index address index
+     * @return address and private key
      */
     public static EthPair generateEth(byte[] seedBytes, int index) {
-        // 使用bitcoinj进行BIP32派生，获取最终私钥
+        // BIP32 derivation via bitcoinj to obtain the final private key
         DeterministicKey root = HDKeyDerivation.createMasterPrivateKey(seedBytes);
         DeterministicKey purpose44 = HDKeyDerivation.deriveChildKey(root, new ChildNumber(44, true));
         DeterministicKey coinType60 = HDKeyDerivation.deriveChildKey(purpose44, new ChildNumber(60, true));
@@ -42,17 +43,17 @@ public class ETHService {
 
         BigInteger priv = new BigInteger(1, indexKey.getPrivKeyBytes());
         ECKeyPair ecKeyPair = ECKeyPair.create(priv);
-        // 以web3j获得地址（小写无校验），再转换为EIP-55校验和地址
+        // get the address via web3j (lowercase, no checksum), then convert to EIP-55 checksum address
         String lower = Keys.getAddress(ecKeyPair.getPublicKey());
         String address = EthChecksum.toChecksumAddress(lower);
-        // 私钥统一输出为0x前缀的64位小写hex（左侧补零）
+        // private key output as 0x-prefixed 64-char lowercase hex (left-padded with zeros)
         String privateHexNoPrefix = leftPad64(priv.toString(16));
         String privateHex = "0x" + privateHexNoPrefix;
         return new EthPair(address, privateHex);
     }
 
     /**
-     * 左侧补零至64位hex字符串
+     * Left-pad the hex string to 64 chars.
      */
     private static String leftPad64(String hex) {
         String lower = hex.toLowerCase();

@@ -3,16 +3,17 @@ package com.hy.wallet.utils;
 import org.bouncycastle.crypto.digests.KeccakDigest;
 
 /**
- * 以太坊EIP-55校验和地址生成工具类
- * 参考规范：https://eips.ethereum.org/EIPS/eip-55
- * 输入小写地址（不含0x前缀），输出带混合大小写的校验和地址（含0x）。
+ * Ethereum EIP-55 checksum address utility.
+ * Reference spec: https://eips.ethereum.org/EIPS/eip-55
+ * Takes a lowercase address (without the 0x prefix) and outputs a mixed-case
+ * checksum address (with 0x).
  */
 public class EthChecksum {
 
     /**
-     * 根据EIP-55生成校验和地址。
-     * @param lowerNoPrefix 小写地址（不含0x），长度40
-     * @return 0x前缀的校验和地址
+     * Generate a checksum address according to EIP-55.
+     * @param lowerNoPrefix lowercase address (without 0x), length 40
+     * @return checksum address with 0x prefix
      */
     public static String toChecksumAddress(String lowerNoPrefix) {
         String lower = lowerNoPrefix.toLowerCase();
@@ -20,7 +21,7 @@ public class EthChecksum {
         StringBuilder sb = new StringBuilder("0x");
         for (int i = 0; i < lower.length(); i++) {
             char c = lower.charAt(i);
-            int hashNibble = (hash[i / 2] >> ((i % 2 == 0) ? 4 : 0)) & 0x0F; // 取对应半字节
+            int hashNibble = (hash[i / 2] >> ((i % 2 == 0) ? 4 : 0)) & 0x0F; // take the corresponding nibble
             if (Character.isDigit(c)) {
                 sb.append(c);
             } else {
@@ -31,9 +32,9 @@ public class EthChecksum {
     }
 
     /**
-     * 验证地址是否为有效EIP-55校验和地址
-     * @param address 输入地址（必须以0x开头）
-     * @return true=校验通过
+     * Validate whether the address is a valid EIP-55 checksum address.
+     * @param address input address (must start with 0x)
+     * @return true = validation passed
      */
     public static boolean isValidChecksumAddress(String address) {
         if (address == null || !address.startsWith("0x") || address.length() != 42) return false;
@@ -53,4 +54,3 @@ public class EthChecksum {
         return out;
     }
 }
-

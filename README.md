@@ -1,90 +1,219 @@
-# HY Web3 钱包生成工具
+# HY Web3 Wallet Generator
 
-一个基于 Java 的多链（BTC, ETH, TRON, Solana）钱包生成与校验工具。
-支持**高强度随机数生成**、**批量生成**、以及通过 **12 个英文助记词（BIP39）** 恢复生成，并输出严格的验证报告（包含以太坊 EIP-55 校验、地址与私钥格式检查等）。
+A Java-based multi-chain (BTC, ETH, TRON, Solana) wallet generation and validation tool.
+Supports **high-strength random number generation**, **batch generation**, and recovery via **12-word mnemonic phrases (BIP39)**. It also outputs strict validation reports (including Ethereum EIP-55 checksum, address, and private key format checks).
+
+The console interface is **English by default** and also supports **Simplified Chinese (简体中文)** — select your preferred language at startup.
+
+> 中文文档请见 [README_CN.md](README_CN.md)
 
 ---
 
-## 1. 工具介绍
+## 1. Introduction
 
-- **名称**：HY Web3 钱包生成工具（hy-wallet-generate）
-- **核心功能**：
-  - **多链支持**：一键生成 BTC (Legacy/SegWit), ETH, SOL, TRON 地址与私钥。
-  - **批量生成**：支持指定数量批量生成，适合开发测试或大规模地址生成。
-  - **助记词恢复**：支持导入 BIP39 标准的 12 词助记词，确定性地派生所有链地址。
-  - **安全验证**：内置 `Validator` 模块，对生成的每一个地址和私钥进行正则、校验和（Checksum）、长度等严格检查，确保可用性。
-- **技术亮点**：
-  - **真随机源**：底层使用 `java.security.SecureRandom`，确保私钥熵值安全。
-  - **标准兼容**：
+- **Name**: HY Web3 Wallet Generator (hy-wallet-generate)
+- **Core Features**:
+  - **Multi-Chain Support**: One-click generation of BTC (Legacy/SegWit), ETH, SOL, and TRON addresses and private keys.
+  - **Batch Generation**: Supports generating a specified number of wallets in batch, suitable for development testing or large-scale address generation.
+  - **Mnemonic Recovery**: Supports importing BIP39 standard 12-word mnemonics to deterministically derive all chain addresses.
+  - **Security Validation**: Built-in `Validator` module performs strict checks (regex, checksum, length, etc.) on every generated address and private key to ensure usability.
+  - **Multilingual UI**: English by default, with full Simplified Chinese support — one key press at startup.
+- **Technical Highlights**:
+  - **True Random Source**: Uses `java.security.SecureRandom` under the hood to ensure private key entropy security.
+  - **Standard Compliance**:
     - **BTC**: BIP32/BIP44/BIP84 (P2PKH & Bech32)
     - **ETH**: BIP44 (m/44'/60'...) + EIP-55 Mixed-case Checksum
     - **SOL**: SLIP-0010 (Ed25519 Hardened)
     - **TRON**: Keccak-256 + Double SHA256 Checksum
-- **技术栈**：JDK 21, Maven, bitcoinj, web3j, BouncyCastle
+- **Tech Stack**: JDK 21, Maven, bitcoinj, web3j, BouncyCastle
 
 ---
 
-## 2. 使用方式
+## 2. Usage
 
-### 2.1 环境准备
+### 2.1 Prerequisites
 
-1. **JDK 21+**：确保 `java -version` 输出 21 或更高版本。
-2. **构建项目**：
+1. **JDK 21+**: Ensure `java -version` outputs 21 or higher.
+2. **Maven 3.6+**: Ensure `mvn -version` is available.
+3. **Build Project**:
    ```bash
    mvn -q -DskipTests package
    ```
-   构建完成后，可执行文件位于 `target/hy-wallet-generate.jar`。
+   After building, the executable file will be located at `target/hy-wallet-generate.jar`.
 
-### 2.2 运行工具
+### 2.2 Running the Tool
 
 ```bash
 java -jar target/hy-wallet-generate.jar
 ```
 
-**交互式菜单**：
-1. **生成 1 个钱包**：屏幕直接打印助记词、各链地址/私钥及**验证报告**。
-2. **批量生成钱包**：输入数量（如 100），快速批量生成。
-3. **通过助记词生成**：输入已有的 12 个助记词（空格分隔），恢复对应的多链地址。
-4. **派生指定索引的钱包**：输入助记词和地址索引（如 1、2...），生成该助记词下的子钱包。
+**Language Selection** (shown at startup, English by default):
+```
+================ HY Web3 Wallet Generator =================
+Please select language:
+1. English
+2. 中文
+Enter your choice (1/2):
+```
+You can enter the number or the language name (`en`/`english`, `zh`/`中文`).
 
-### 2.3 私钥格式说明
+**Interactive Menu**:
+1. **Generate 1 Wallet**: Prints mnemonic, chain addresses/private keys, and the **validation report** directly to the screen.
+2. **Batch Generate Wallets**: Input quantity (e.g., 100) to quickly generate in batch. The validation report is skipped in batch mode to keep the output compact.
+3. **Generate from Mnemonic**: Input existing 12 mnemonic words (space-separated) to recover corresponding multi-chain addresses.
+4. **Derive Wallet at Specific Index**: Input mnemonic and address index (e.g., 1, 2...) to derive child wallets.
+5. **Exit**: Quit the program. You may also type the exit word of the current language.
 
-| 链 | 地址格式 | 私钥格式 | 备注 |
+### 2.3 Mnemonic Input Rules
+
+When using options 3 and 4, the mnemonic is **strictly validated** before derivation:
+
+- Exactly **12 English words**, separated by **single spaces** (no extra spaces, no tabs, no newlines).
+- Every word must be in the **BIP39 English wordlist** (case-insensitive input is accepted).
+- The **checksum** (last word) must be correct.
+
+Invalid input is rejected with an error message — this prevents importing damaged mnemonics that would derive wrong addresses.
+
+### 2.4 Private Key Formats
+
+| Chain | Address Format | Private Key Format | Notes |
 | :--- | :--- | :--- | :--- |
-| **BTC** | Legacy (1...) <br> SegWit (bc1...) | WIF (Wallet Import Format) | 标准格式，大多数钱包支持导入 |
-| **ETH** | 0x开头, 40字符 | Hex (0x开头, 64字符) | 标准私钥格式 |
-| **TRON** | T开头, Base58 | Hex (0x开头, 64字符) | 兼容 TronLink 导入 |
-| **SOL** | Base58 | Base58 (64字节: 32私钥+32公钥) | 兼容 Phantom/Solflare 导入 |
+| **BTC** | Legacy (1...) <br> SegWit (bc1...) | WIF (Wallet Import Format) | Standard format, supported by most wallets for import |
+| **ETH** | Starts with 0x, 40 chars | Hex (Starts with 0x, 64 chars) | Standard private key format |
+| **TRON** | Starts with T, Base58 | Hex (Starts with 0x, 64 chars) | Compatible with TronLink import |
+| **SOL** | Base58 | Base58 (64 bytes: 32 priv + 32 pub) | Compatible with Phantom/Solflare import |
+
+### 2.5 Example Output
+
+```
+$ java -jar target/hy-wallet-generate.jar
+================ HY Web3 Wallet Generator =================
+Please select language:
+1. English
+2. 中文
+Enter your choice (1/2): 1
+Selected: English
+
+================ HY Web3 Wallet Generator =================
+Please select a function:
+1. Generate 1 wallet
+2. Batch generate wallets (enter quantity)
+3. Generate wallet from mnemonic (enter 12 English words)
+4. Derive wallet at specified index (enter mnemonic and index)
+5. Exit
+Enter your choice (1/2/3/4/5): 1
+================================================================================
+ 🌟 Wallet No: 1
+--------------------------------------------------------------------------------
+ [Mnemonic]
+ skull drastic bright siege sketch favorite suggest average omit evolve secret wagon
+--------------------------------------------------------------------------------
+ [Chain]              | [Address] & [Private Key]
+--------------------------------------------------------------------------------
+ BTC (Legacy)         | Addr: 16CR4AA5eKkemrb9tqEU8LV2pmP7TrAirq
+                      | Priv: L3JySxCPiVDR68gpbWgo5xd731uA1JHi2U4rvRZJR9f7ujaaj1cj
+--------------------------------------------------------------------------------
+ BTC (SegWit)         | Addr: bc1qy5yum92el7xh97tjkd4zen4n36saezwpm3twmw
+                      | Priv: L2VUm8HkqYLHovdxnjusPgJvRAPB1EKVKRZZDcxvjuLziG3DGPYx
+--------------------------------------------------------------------------------
+ ETH (EVM)            | Addr: 0xD9F6182297dd423Cc37f0a16Cf525d23b3736859
+                      | Priv: 0x8e6549a71e834e3715684e627c51ad9cd95024a7be9c8dff835ff6525fd95d3c
+--------------------------------------------------------------------------------
+ SOL (Solana)         | Addr: E3ZKJvYX14nf6uu9qy3FqSPnzmBtwcd2YS5Ck1ioB64e
+                      | Priv: 51tvp9gtbmuoKiA8YeyyxjGpDiKTB654cRHq5szg1x9o4jo39Ah3yGyHKSAixLx7UPMhXvcjm2zW59PUmZuYShcr
+--------------------------------------------------------------------------------
+ TRON (TRC20)         | Addr: TRq5H6bx3tqSBxaYAoGeWuunDqmrCCZtQ6
+                      | Priv: 0x15aca4c36a3d349076451ba377078d3d75880717366811d561d03d00ade6f1bc
+--------------------------------------------------------------------------------
+================================================================================
+
+ [Validation Report]
+--------------------------------------------------------------------------------
+---- Validation Report ----
+[Mnemonic] Count=12 : PASS
+[BTC Legacy] Address format check: PASS
+[BTC Legacy] Address parse: PASS
+[BTC Legacy] WIF check: PASS
+[BTC SegWit] Address format check: PASS
+[BTC SegWit] Address parse: PASS
+[BTC SegWit] WIF check: PASS
+[ETH] EIP-55 checksum address: PASS
+[ETH] Address regex check: PASS
+[ETH] Private key format (0x+64 lowercase hex): PASS
+[SOL] Address regex check (Base58): PASS
+[SOL] Private key Base58 length (64 bytes): PASS
+[TRON] Address regex check (Base58): PASS
+[TRON] Private key format (0x+64 lowercase hex): PASS
+================================================================================
+```
+
+> ⚠️ The wallet above is a demo generated for this documentation. **Never deposit funds to it.**
 
 ---
 
-## 3. 安全性与注意事项 (IMPORTANT)
+## 3. Project Structure
 
-### 3.1 安全最佳实践
-- **⚠️ 离线运行**：生成真实资产钱包时，请务必在**断网**的设备上运行。
-- **⚠️ 助记词保管**：助记词拥有所有链资产的控制权，请抄写在纸上物理保管，**切勿截图或复制到联网设备**。
-- **熵源安全**：本工具使用操作系统提供的强随机源（`/dev/random` 或同级实现），非伪随机，从算法层面保证了不可预测性。
-
-### 3.2 验证报告
-每次生成钱包后，程序会自动运行 `Validator` 模块，输出如下检查结果：
-- `[助记词]`: 检查单词数量与 BIP39 词表合规性。
-- `[ETH]`: 检查是否符合 EIP-55 大小写校验和标准。
-- `[BTC]`: 验证地址格式与 WIF 私钥的对应关系。
-- `[SOL/TRON]`: 验证 Base58 编码与私钥长度。
+```
+hy-wallet-generate
+├── pom.xml
+└── src/main/java/com/hy/wallet
+    ├── Main.java                      # Entry point: language selection + interactive menu
+    ├── core/
+    │   └── WalletGenerator.java       # Core: entropy, BIP39 mnemonic, BIP32 seed, multi-chain generation
+    ├── model/
+    │   └── WalletInfo.java            # Wallet data model
+    ├── services/                      # Per-chain address / private key derivation
+    │   ├── BTCService.java            # BTC Legacy (m/44') & SegWit (m/84')
+    │   ├── ETHService.java            # ETH (m/44'/60') + EIP-55
+    │   ├── SolanaService.java         # SOL (SLIP-0010 Ed25519)
+    │   └── TronService.java           # TRON (m/44'/195') + Base58Check
+    ├── utils/                         # Crypto / format utilities
+    │   ├── CryptoUtils.java           # SecureRandom instance
+    │   ├── Slip10Ed25519.java         # SLIP-0010 hardened derivation
+    │   ├── EthChecksum.java           # EIP-55 checksum address
+    │   └── ValidationUtils.java       # Regex format validation
+    ├── validation/
+    │   └── Validator.java             # Strict validation + report generation
+    └── i18n/                          # Multilingual UI messages
+        ├── Language.java              # Language enum (English / Chinese)
+        └── Messages.java              # Message table (key -> {zh, en})
+```
 
 ---
 
-## 4. 常见问题 (FAQ)
+## 4. Security & Notices (IMPORTANT)
 
-- **Q: 为什么生成的 ETH 地址带有大小写？**
-  - A: 这是 EIP-55 标准，用于防止地址输入错误。本工具生成的地址默认带有校验和。
-- **Q: Solana 私钥导入钱包失败？**
-  - A: 本工具输出的是 64 字节（Secret Key + Public Key）的 Base58 编码格式，这是 Solana 标准格式。如果导入失败，请检查是否有多余空格。
-- **Q: 可以在 Java 8 环境运行吗？**
-  - A: **不可以**。项目使用了 Java 21 的新特性（如 `record`、新版 `switch`），必须使用 JDK 21+ 运行。
+### 4.1 Security Best Practices
+- **⚠️ Offline Execution**: When generating wallets for real assets, please ensure you run this tool on an **offline** device.
+- **⚠️ Mnemonic Storage**: The mnemonic phrase controls assets on all chains. Please write it down on paper and store it physically. **NEVER screenshot or copy it to an online device.**
+- **Entropy Security**: This tool uses the operating system's strong random source (`/dev/random` or equivalent), ensuring unpredictability at the algorithmic level.
+
+### 4.2 Validation Report
+After generating a wallet (in single mode), the program automatically runs the `Validator` module and outputs the following checks:
+- `[Mnemonic]`: Checks that the mnemonic contains exactly 12 words.
+- `[ETH]`: Checks compliance with the EIP-55 mixed-case checksum standard, address regex, and private key format.
+- `[BTC]`: Validates the address format and WIF private key, plus strict address parsing.
+- `[SOL/TRON]`: Validates Base58 encoding and private key format/length.
 
 ---
 
-## 5. 免责声明
+## 5. FAQ
 
-本工具仅供技术研究与开发测试使用。使用者需自行承担保管私钥的责任，开发者不对因私钥丢失或泄露导致的资产损失负责。
+- **Q: How do I switch the interface language?**
+  - A: The language is chosen at startup. Restart the program and select `1. English` or `2. 中文`. You may also type the language name (`en`, `english`, `zh`, `中文`, `chinese`).
+- **Q: Why do generated ETH addresses have mixed case?**
+  - A: This is the EIP-55 standard, used to prevent address input errors. Addresses generated by this tool carry the checksum by default.
+- **Q: Why is the validation report only shown in single-wallet mode?**
+  - A: To keep batch output compact, the report is skipped in batch mode. To inspect a specific wallet, regenerate it from the same mnemonic using option 3 or 4.
+- **Q: Why is my mnemonic input rejected?**
+  - A: The mnemonic must be exactly 12 BIP39 English words separated by single spaces, and must pass wordlist and checksum validation. Check for extra spaces, typos, or a wrong word count.
+- **Q: Failed to import Solana private key into wallet?**
+  - A: This tool outputs the 64-byte (Secret Key + Public Key) Base58 encoded format, which is the Solana standard. If import fails, please check for extra spaces.
+- **Q: Can I run this on Java 8?**
+  - A: **No**. The project uses features from Java 21 (such as `record` and new `switch` syntax) and must be run with JDK 21+.
+
+---
+
+## 6. Disclaimer
+
+This tool is for technical research and development testing purposes only. Users are responsible for safeguarding their private keys. The developer is not liable for any asset loss caused by private key loss or leakage.

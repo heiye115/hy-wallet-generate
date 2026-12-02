@@ -8,30 +8,30 @@ import org.bitcoinj.crypto.ChildNumber;
 import org.bitcoinj.crypto.DeterministicKey;
 import org.bitcoinj.crypto.HDKeyDerivation;
 import org.bitcoinj.params.MainNetParams;
-// 使用ECKey自带方法输出WIF，无需依赖DumpedPrivateKey类
+// WIF is output via ECKey's built-in method, no dependency on the DumpedPrivateKey class
 
 /**
- * BTC服务类
- * 负责使用BIP32/BIP44派生路径生成：
- * - Legacy (P2PKH) 地址：m/44'/0'/0'/0/0
- * - Native SegWit (P2WPKH/Bech32) 地址：m/84'/0'/0'/0/0
+ * BTC service.
+ * Generates the following via BIP32/BIP44 derivation paths:
+ * - Legacy (P2PKH) address: m/44'/0'/0'/0/0
+ * - Native SegWit (P2WPKH/Bech32) address: m/84'/0'/0'/0/0
  */
 public class BTCService {
 
     /**
-     * 封装BTC地址与WIF私钥
-     * @param address 地址
-     * @param wif WIF格式私钥
+     * Encapsulates a BTC address and its WIF private key.
+     * @param address address
+     * @param wif private key in WIF format
      */
     public record BtcPair(String address, String wif) {}
 
     private static final NetworkParameters MAIN = MainNetParams.get();
 
     /**
-     * 生成Legacy (P2PKH) 地址与私钥（WIF）
-     * @param seedBytes BIP32种子字节
-     * @param index 地址索引
-     * @return 地址与WIF私钥
+     * Generate a Legacy (P2PKH) address and private key (WIF).
+     * @param seedBytes BIP32 seed bytes
+     * @param index address index
+     * @return address and WIF private key
      */
     public static BtcPair generateLegacy(byte[] seedBytes, int index) {
         // m/44'/0'/0'/0/index
@@ -49,10 +49,10 @@ public class BTCService {
     }
 
     /**
-     * 生成Native SegWit (Bech32/P2WPKH) 地址与私钥（WIF）
-     * @param seedBytes BIP32种子字节
-     * @param index 地址索引
-     * @return 地址与WIF私钥
+     * Generate a Native SegWit (Bech32/P2WPKH) address and private key (WIF).
+     * @param seedBytes BIP32 seed bytes
+     * @param index address index
+     * @return address and WIF private key
      */
     public static BtcPair generateSegwit(byte[] seedBytes, int index) {
         // m/84'/0'/0'/0/index

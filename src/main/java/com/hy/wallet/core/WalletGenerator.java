@@ -1,5 +1,7 @@
 package com.hy.wallet.core;
 
+import com.hy.wallet.i18n.Language;
+import com.hy.wallet.i18n.Messages;
 import com.hy.wallet.model.WalletInfo;
 import com.hy.wallet.services.BTCService;
 import com.hy.wallet.services.ETHService;
@@ -16,38 +18,47 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 钱包生成核心类
- * 负责：
- * 1. 使用SecureRandom生成128比特熵并生成12词BIP39助记词
- * 2. 从助记词派生BIP32种子
- * 3. 调用各链服务生成地址与私钥
+ * Core wallet generation class.
+ * Responsibilities:
+ * 1. Generate 128-bit entropy with SecureRandom and produce a 12-word BIP39 mnemonic
+ * 2. Derive the BIP32 seed from the mnemonic
+ * 3. Call each chain service to generate addresses and private keys
  */
 public class WalletGenerator {
     private static final Logger log = LoggerFactory.getLogger(WalletGenerator.class);
 
     /**
-     * 生成单个钱包。
-     * @return 封装好的钱包信息
+     * Generate a single wallet (Simplified Chinese exception messages by default).
+     * @return the packaged wallet information
      */
     public WalletInfo generateOne() {
+        return generateOne(Language.ZH_CN);
+    }
+
+    /**
+     * Generate a single wallet.
+     * @param lang exception message language
+     * @return the packaged wallet information
+     */
+    public WalletInfo generateOne(Language lang) {
         try {
-            // 1) 生成128位熵（12词）
+            // 1) generate 128-bit entropy (12 words)
             byte[] entropy = new byte[16];
             SecureRandom sr = CryptoUtils.secureRandom();
             sr.nextBytes(entropy);
 
-            // 2) BIP39助记词
+            // 2) BIP39 mnemonic
             List<String> mnemonic = MnemonicCode.INSTANCE.toMnemonic(entropy);
 
-            // 3) BIP32种子（空口令）
+            // 3) BIP32 seed (empty passphrase)
             DeterministicSeed seed = new DeterministicSeed(mnemonic, null, "", 0L);
             byte[] seedBytes = seed.getSeedBytes();
 
-            // 4) 生成各链地址与私钥 (默认index=0)
+            // 4) generate addresses and private keys for all chains (default index=0)
             WalletInfo info = new WalletInfo();
             info.setMnemonic(mnemonic);
 
-            // BTC：Legacy & Native SegWit
+            // BTC: Legacy & Native SegWit
             BTCService.BtcPair legacy = BTCService.generateLegacy(seedBytes, 0);
             BTCService.BtcPair segwit = BTCService.generateSegwit(seedBytes, 0);
             info.setBtcLegacyAddress(legacy.address());
@@ -66,55 +77,92 @@ public class WalletGenerator {
             info.setSolPrivate(solPair.privateEncoded());
 
             // TRON
-            TronService.TronPair tronPair = TronService.generateTron(seedBytes, 0);
+            TronService.TronPair tronPair = TronService.generateTron(seedBytes, 0, lang);
             info.setTronAddress(tronPair.address());
             info.setTronPrivateHex(tronPair.privateHex());
 
             return info;
         } catch (Exception e) {
-            log.error("生成钱包失败", e);
-            throw new RuntimeException("生成钱包失败: " + e.getMessage(), e);
+            log.error("Failed to generate wallet", e);
+            throw new RuntimeException(Messages.get(Messages.ERR_GEN_FAILED, lang) + e.getMessage(), e);
         }
     }
 
     /**
-     * 批量生成多个钱包。
-     * @param count 生成数量
-     * @return 钱包列表
+     * Batch generate multiple wallets (Simplified Chinese exception messages by default).
+     * @param count number of wallets to generate
+     * @return wallet list
      */
     public List<WalletInfo> generateBatch(int count) {
+        return generateBatch(count, Language.ZH_CN);
+    }
+
+    /**
+     * Batch generate multiple wallets.
+     * @param count number of wallets to generate
+     * @param lang exception message language
+     * @return wallet list
+     */
+    public List<WalletInfo> generateBatch(int count, Language lang) {
         List<WalletInfo> list = new ArrayList<>();
         for (int i = 0; i < count; i++) {
-            list.add(generateOne());
+            list.add(generateOne(lang));
         }
         return list;
     }
 
     /**
-     * 使用用户提供的12词助记词生成钱包（BIP39校验应在调用前完成）。
-     * @param mnemonic 12个英文助记词（规范化为小写）
-     * @return 钱包信息
+     * Generate a wallet from a user-provided 12-word mnemonic
+     * (BIP39 validation should be done before calling; Simplified Chinese exception
+     * messages by default).
+     * @param mnemonic 12 English mnemonic words (normalized to lowercase)
+     * @return wallet information
      */
     public WalletInfo generateFromMnemonic(List<String> mnemonic) {
         return generateFromMnemonic(mnemonic, 0);
     }
 
     /**
-     * 使用用户提供的12词助记词生成指定索引的钱包（BIP39校验应在调用前完成）。
-     * @param mnemonic 12个英文助记词（规范化为小写）
-     * @param index 地址索引
-     * @return 钱包信息
+     * Generate a wallet from a user-provided 12-word mnemonic
+     * (BIP39 validation should be done before calling).
+     * @param mnemonic 12 English mnemonic words (normalized to lowercase)
+     * @param lang exception message language
+     * @return wallet information
+     */
+    public WalletInfo generateFromMnemonic(List<String> mnemonic, Language lang) {
+        return generateFromMnemonic(mnemonic, 0, lang);
+    }
+
+    /**
+     * Generate a wallet at a specified index from a user-provided 12-word mnemonic
+     * (BIP39 validation should be done before calling; Simplified Chinese exception
+     * messages by default).
+     * @param mnemonic 12 English mnemonic words (normalized to lowercase)
+     * @param index address index
+     * @return wallet information
      */
     public WalletInfo generateFromMnemonic(List<String> mnemonic, int index) {
+        return generateFromMnemonic(mnemonic, index, Language.ZH_CN);
+    }
+
+    /**
+     * Generate a wallet at a specified index from a user-provided 12-word mnemonic
+     * (BIP39 validation should be done before calling).
+     * @param mnemonic 12 English mnemonic words (normalized to lowercase)
+     * @param index address index
+     * @param lang exception message language
+     * @return wallet information
+     */
+    public WalletInfo generateFromMnemonic(List<String> mnemonic, int index, Language lang) {
         try {
-            // BIP32种子（空口令）
+            // BIP32 seed (empty passphrase)
             DeterministicSeed seed = new DeterministicSeed(mnemonic, null, "", 0L);
             byte[] seedBytes = seed.getSeedBytes();
 
             WalletInfo info = new WalletInfo();
             info.setMnemonic(mnemonic);
 
-            // BTC：Legacy & Native SegWit
+            // BTC: Legacy & Native SegWit
             BTCService.BtcPair legacy = BTCService.generateLegacy(seedBytes, index);
             BTCService.BtcPair segwit = BTCService.generateSegwit(seedBytes, index);
             info.setBtcLegacyAddress(legacy.address());
@@ -133,14 +181,14 @@ public class WalletGenerator {
             info.setSolPrivate(solPair.privateEncoded());
 
             // TRON
-            TronService.TronPair tronPair = TronService.generateTron(seedBytes, index);
+            TronService.TronPair tronPair = TronService.generateTron(seedBytes, index, lang);
             info.setTronAddress(tronPair.address());
             info.setTronPrivateHex(tronPair.privateHex());
 
             return info;
         } catch (Exception e) {
-            log.error("基于助记词生成钱包失败", e);
-            throw new RuntimeException("基于助记词生成钱包失败: " + e.getMessage(), e);
+            log.error("Failed to generate wallet from mnemonic", e);
+            throw new RuntimeException(Messages.get(Messages.ERR_GEN_MNEMONIC_FAILED, lang) + e.getMessage(), e);
         }
     }
 }
