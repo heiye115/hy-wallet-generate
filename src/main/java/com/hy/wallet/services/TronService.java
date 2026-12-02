@@ -2,7 +2,7 @@ package com.hy.wallet.services;
 
 import com.hy.wallet.i18n.Language;
 import com.hy.wallet.i18n.Messages;
-import org.bitcoinj.core.Base58;
+import org.bitcoinj.base.Base58;
 import org.bitcoinj.crypto.ChildNumber;
 import org.bitcoinj.crypto.DeterministicKey;
 import org.bitcoinj.crypto.HDKeyDerivation;

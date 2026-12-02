@@ -1,7 +1,7 @@
 package com.hy.wallet.services;
 
 import com.hy.wallet.utils.Slip10Ed25519;
-import org.bitcoinj.core.Base58;
+import org.bitcoinj.base.Base58;
 import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters;
 import org.bouncycastle.crypto.params.Ed25519PublicKeyParameters;
 

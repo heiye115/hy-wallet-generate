@@ -5,8 +5,8 @@ import com.hy.wallet.i18n.Messages;
 import com.hy.wallet.model.WalletInfo;
 import com.hy.wallet.utils.EthChecksum;
 import com.hy.wallet.utils.ValidationUtils;
-import org.bitcoinj.core.Address;
-import org.bitcoinj.core.Base58;
+import org.bitcoinj.base.Address;
+import org.bitcoinj.base.Base58;
 import org.bitcoinj.params.MainNetParams;
 
 import java.util.ArrayList;
