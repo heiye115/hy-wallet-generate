@@ -2,6 +2,9 @@ package com.hy.wallet.utils;
 
 import org.bouncycastle.crypto.digests.KeccakDigest;
 
+import java.util.Arrays;
+import java.util.HexFormat;
+
 /**
  * Ethereum EIP-55 checksum address utility.
  * Reference spec: https://eips.ethereum.org/EIPS/eip-55
@@ -29,6 +32,24 @@ public class EthChecksum {
             }
         }
         return sb.toString();
+    }
+
+    /**
+     * Derive an EIP-55 address from a 65-byte uncompressed secp256k1 public key
+     * (`0x04 || X || Y`), matching Keccak-256("X || Y")'s last 20 bytes.
+     * @param uncompressedPublicKey uncompressed public key
+     * @return checksum address with 0x
+     */
+    public static String addressFromUncompressedPublicKey(byte[] uncompressedPublicKey) {
+        if (uncompressedPublicKey == null
+                || uncompressedPublicKey.length != 65
+                || uncompressedPublicKey[0] != 0x04) {
+            throw new IllegalArgumentException("Expected an uncompressed 65-byte public key");
+        }
+        byte[] publicCoordinates = Arrays.copyOfRange(uncompressedPublicKey, 1, uncompressedPublicKey.length);
+        byte[] hash = keccak256(publicCoordinates);
+        String lowerNoPrefix = HexFormat.of().formatHex(hash, 12, 32);
+        return toChecksumAddress(lowerNoPrefix);
     }
 
     /**

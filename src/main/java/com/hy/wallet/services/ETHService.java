@@ -3,8 +3,6 @@ package com.hy.wallet.services;
 import org.bitcoinj.crypto.ChildNumber;
 import org.bitcoinj.crypto.DeterministicKey;
 import org.bitcoinj.crypto.HDKeyDerivation;
-import org.web3j.crypto.ECKeyPair;
-import org.web3j.crypto.Keys;
 import com.hy.wallet.utils.EthChecksum;
 
 import java.math.BigInteger;
@@ -42,10 +40,9 @@ public class ETHService {
         DeterministicKey indexKey = HDKeyDerivation.deriveChildKey(change0, new ChildNumber(index, false));
 
         BigInteger priv = new BigInteger(1, indexKey.getPrivKeyBytes());
-        ECKeyPair ecKeyPair = ECKeyPair.create(priv);
-        // get the address via web3j (lowercase, no checksum), then convert to EIP-55 checksum address
-        String lower = Keys.getAddress(ecKeyPair.getPublicKey());
-        String address = EthChecksum.toChecksumAddress(lower);
+        // BitcoinJ exposes the same secp256k1 public key; derive the ETH address with Keccak-256.
+        byte[] uncompressedPublicKey = indexKey.getPubKeyPoint().getEncoded(false);
+        String address = EthChecksum.addressFromUncompressedPublicKey(uncompressedPublicKey);
         // private key output as 0x-prefixed 64-char lowercase hex (left-padded with zeros)
         String privateHexNoPrefix = leftPad64(priv.toString(16));
         String privateHex = "0x" + privateHexNoPrefix;
