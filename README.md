@@ -64,17 +64,65 @@ You can enter the number or the language name (`en`/`english`, `zh`/`中文`).
 4. **Derive Wallet at Specific Index**: Input mnemonic and address index (e.g., 1, 2...) to derive child wallets.
 5. **Exit**: Quit the program. You may also type the exit word of the current language.
 
-### 2.3 Mnemonic Input Rules
+### 2.3 Non-Interactive Mode (Developers / Automation)
+
+Passing arguments skips the interactive menu. Run `--help` for the full reference:
+
+```bash
+java -jar target/hy-wallet-generate.jar --help
+java -jar target/hy-wallet-generate.jar --version
+```
+
+Generate one tradable ETH address:
+
+```bash
+java -jar target/hy-wallet-generate.jar generate --chains eth --format json
+```
+
+Export 10 BTC/ETH wallets to CSV:
+
+```bash
+java -jar target/hy-wallet-generate.jar generate --count 10 --chains btc,eth --format csv --output wallets.csv
+```
+
+Derive an index from an existing mnemonic:
+
+```bash
+java -jar target/hy-wallet-generate.jar derive --chains sol --index 1 --mnemonic-file mnemonic.txt
+```
+
+Common options:
+
+| Option | Description |
+| :--- | :--- |
+| `--lang en\|zh` | Output language; English by default |
+| `--count <positive integer>` | Wallet count for generate; default 1 |
+| `--chains all\|btc\|btc-legacy\|btc-segwit\|eth\|sol\|tron` | Select chains; `btc` expands to Legacy and SegWit |
+| `--format text\|json\|csv` | Output format; default is `text` |
+| `--output <file>` | Write to file; stdout when omitted |
+| `--mask` | Redact mnemonic and private keys |
+| `--mnemonic "<12 words>"` | Mnemonic for derive |
+| `--mnemonic-file <file>` | Read a mnemonic from a UTF-8 file |
+| `--index <non-negative integer>` | Address index for derive; default 0 |
+
+Security notes:
+
+- The tool does not access the network; use an offline machine for real assets.
+- Non-interactive generation prints a real-private-key warning to stderr before output.
+- `--output` never overwrites an existing file; on POSIX filesystems it is restricted to owner read/write.
+- Terminal history, screenshots, logs, the `--mnemonic` command-line argument, and output files can expose secrets. Prefer `--mnemonic-file` and `--mask` in scripts.
+
+### 2.4 Mnemonic Input Rules
 
 When using options 3 and 4, the mnemonic is **strictly validated** before derivation:
 
-- Exactly **12 English words**, separated by **single spaces** (no extra spaces, no tabs, no newlines).
+- Exactly **12 English words**. Interactive mode requires single spaces; non-interactive mode normalizes extra whitespace first.
 - Every word must be in the **BIP39 English wordlist** (case-insensitive input is accepted).
 - The **checksum** (last word) must be correct.
 
 Invalid input is rejected with an error message — this prevents importing damaged mnemonics that would derive wrong addresses.
 
-### 2.4 Private Key Formats
+### 2.5 Private Key Formats
 
 | Chain | Address Format | Private Key Format | Notes |
 | :--- | :--- | :--- | :--- |
@@ -83,7 +131,7 @@ Invalid input is rejected with an error message — this prevents importing dama
 | **TRON** | Starts with T, Base58 | Hex (Starts with 0x, 64 chars) | Compatible with TronLink import |
 | **SOL** | Base58 | Base58 (64 bytes: 32 priv + 32 pub) | Compatible with Phantom/Solflare import |
 
-### 2.5 Example Output
+### 2.6 Example Output
 
 ```
 $ java -jar target/hy-wallet-generate.jar

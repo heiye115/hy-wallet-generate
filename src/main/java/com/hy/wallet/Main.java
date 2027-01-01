@@ -4,6 +4,7 @@ import com.hy.wallet.core.WalletGenerator;
 import com.hy.wallet.i18n.Language;
 import com.hy.wallet.i18n.Messages;
 import com.hy.wallet.model.WalletInfo;
+import com.hy.wallet.cli.CliRunner;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -32,9 +33,17 @@ public class Main {
      *    4) Derive wallet at specified index
      *    5) Exit
      *
-     * @param args startup arguments (unused)
+     * @param args non-interactive CLI arguments; when empty, the interactive menu starts
      */
     public static void main(String[] args) {
+        if (args.length > 0) {
+            int exitCode = CliRunner.run(args);
+            if (exitCode != 0) {
+                System.exit(exitCode);
+            }
+            return;
+        }
+
         Scanner scanner = new Scanner(System.in);
 
         Language lang = selectLanguage(scanner);

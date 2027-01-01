@@ -282,6 +282,73 @@ public final class Messages {
             "SHA-256计算失败",
             "SHA-256 computation failed");
 
+    // ==================== Non-interactive CLI ====================
+
+    /** Real-key warning printed before non-interactive generation */
+    public static final String CLI_RISK_WARNING = entry("cli.riskWarning",
+            "安全警告：即将生成真实可用的钱包私钥。请保持离线使用，不要截图、粘贴或上传；确认已安全备份助记词后再用于真实资产。",
+            "Security warning: real usable private keys are about to be generated. Use offline; do not screenshot, paste, or upload them. Back up the mnemonic safely before using for real assets.");
+
+    /** Non-interactive completion summary */
+    public static final String CLI_OUTPUT_WRITTEN = entry("cli.outputWritten",
+            "已生成 %d 个钱包（%d 个地址）。输出文件：%s",
+            "Generated %d wallet(s) (%d address(es)). Output file: %s");
+
+    /** Output file already exists */
+    public static final String CLI_ERR_OUTPUT_EXISTS = entry("cli.err.outputExists",
+            "输出文件已存在，为避免覆盖密钥数据，请更换文件名：",
+            "Output file already exists. Choose another file name to avoid overwriting key data: ");
+
+    /** Mnemonic argument is required for derive */
+    public static final String CLI_ERR_MNEMONIC_REQUIRED = entry("cli.err.mnemonicRequired",
+            "derive 命令必须提供 --mnemonic 或 --mnemonic-file",
+            "The derive command requires --mnemonic or --mnemonic-file");
+
+    /** Unknown CLI command */
+    public static final String CLI_ERR_UNKNOWN_COMMAND = entry("cli.err.unknownCommand",
+            "未知命令或缺少命令，可用命令：generate、derive；使用 --help 查看说明",
+            "Unknown or missing command. Available commands: generate, derive; use --help for usage");
+
+    /** Unknown option */
+    public static final String CLI_ERR_UNKNOWN_OPTION = entry("cli.err.unknownOption",
+            "未知参数：",
+            "Unknown option: ");
+
+    /** Option value is missing */
+    public static final String CLI_ERR_MISSING_VALUE = entry("cli.err.missingValue",
+            "参数缺少值：",
+            "Missing value for option: ");
+
+    /** Invalid language */
+    public static final String CLI_ERR_LANGUAGE = entry("cli.err.language",
+            "语言无效，只支持 en 或 zh：",
+            "Invalid language, only en or zh is supported: ");
+
+    /** Invalid output format */
+    public static final String CLI_ERR_OUTPUT_FORMAT = entry("cli.err.outputFormat",
+            "输出格式无效，只支持 text、json 或 csv：",
+            "Invalid format, only text, json, or csv is supported: ");
+
+    /** Invalid chain list */
+    public static final String CLI_ERR_CHAINS = entry("cli.err.chains",
+            "链参数无效，支持 all、btc、btc-legacy、btc-segwit、eth、sol、tron：",
+            "Invalid chains; supported values are all, btc, btc-legacy, btc-segwit, eth, sol, tron: ");
+
+    /** Invalid count */
+    public static final String CLI_ERR_COUNT = entry("cli.err.count",
+            "数量必须是正整数：",
+            "Count must be a positive integer: ");
+
+    /** Invalid index */
+    public static final String CLI_ERR_INDEX = entry("cli.err.index",
+            "索引必须是大于或等于 0 的整数：",
+            "Index must be an integer greater than or equal to 0: ");
+
+    /** Mnemonic file cannot be read */
+    public static final String CLI_ERR_MNEMONIC_FILE = entry("cli.err.mnemonicFile",
+            "无法读取助记词文件：",
+            "Cannot read mnemonic file: ");
+
     private Messages() {
     }
 

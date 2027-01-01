@@ -25,7 +25,7 @@
     - **ETH**: BIP44 (m/44'/60'...) + EIP-55 混合大小写校验和
     - **SOL**: SLIP-0010 (Ed25519 硬化派生)
     - **TRON**: Keccak-256 + 双重 SHA256 校验
-- **技术栈**：JDK 21, Maven, bitcoinj, web3j, BouncyCastle
+- **技术栈**：JDK 21, Maven, bitcoinj, BouncyCastle
 
 ---
 
@@ -64,17 +64,65 @@ Enter your choice (1/2):
 4. **派生指定索引的钱包**：输入助记词和地址索引（如 1、2...），生成该助记词下的子钱包。
 5. **退出**：退出程序，也可输入当前语言的退出词。
 
-### 2.3 助记词输入规则
+### 2.3 非交互模式（开发者/自动化）
+
+带参数启动时会跳过交互菜单。可用 `--help` 查看完整参数：
+
+```bash
+java -jar target/hy-wallet-generate.jar --help
+java -jar target/hy-wallet-generate.jar --version
+```
+
+快速生成一个可用于真实交易的 ETH 地址：
+
+```bash
+java -jar target/hy-wallet-generate.jar generate --lang zh --chains eth --format json
+```
+
+批量生成 BTC/ETH 地址并导出 CSV：
+
+```bash
+java -jar target/hy-wallet-generate.jar generate --lang zh --count 10 --chains btc,eth --format csv --output wallets.csv
+```
+
+从已有助记词派生指定索引：
+
+```bash
+java -jar target/hy-wallet-generate.jar derive --lang zh --chains sol --index 1 --mnemonic-file mnemonic.txt
+```
+
+常用参数：
+
+| 参数 | 说明 |
+| :--- | :--- |
+| `--lang en\|zh` | 输出语言，默认英文 |
+| `--count <正整数>` | 生成钱包数量，默认 1 |
+| `--chains all\|btc\|btc-legacy\|btc-segwit\|eth\|sol\|tron` | 选择链；`btc` 展开 Legacy 和 SegWit |
+| `--format text\|json\|csv` | 输出格式，默认 `text` |
+| `--output <文件路径>` | 写入文件；不指定则输出到 stdout |
+| `--mask` | 脱敏助记词和私钥 |
+| `--mnemonic "<12 个单词>"` | derive 使用的助记词 |
+| `--mnemonic-file <文件路径>` | 从 UTF-8 文件读取助记词 |
+| `--index <非负整数>` | derive 的地址索引，默认 0 |
+
+安全说明：
+
+- 本工具不联网；请在离线环境处理真实资产。
+- 非交互模式开始前会在 stderr 输出真实私钥风险警告。
+- `--output` 文件不支持覆盖；POSIX 文件系统会设置为仅当前用户可读写。
+- 终端历史、截图、日志、`--mnemonic` 命令行参数和输出文件都可能泄露敏感数据；脚本中优先使用 `--mnemonic-file` 和 `--mask`。
+
+### 2.4 助记词输入规则
 
 使用选项 3、4 时，助记词在派生前会进行**严格校验**：
 
-- 必须**恰好 12 个英文单词**，单词之间使用**单个空格**分隔（不允许多余空格、制表符或换行）。
+- 必须**恰好 12 个英文单词**。交互模式使用单个空格分隔；非交互模式会先归一化多余空白。
 - 每个单词必须属于 **BIP39 英文词表**（输入不区分大小写）。
 - **校验和**（最后一个单词）必须正确。
 
 不合法的输入会被拒绝并提示错误——避免导入损坏的助记词而派生出错误的地址。
 
-### 2.4 私钥格式说明
+### 2.5 私钥格式说明
 
 | 链 | 地址格式 | 私钥格式 | 备注 |
 | :--- | :--- | :--- | :--- |
@@ -83,7 +131,7 @@ Enter your choice (1/2):
 | **TRON** | T开头, Base58 | Hex (0x开头, 64字符) | 兼容 TronLink 导入 |
 | **SOL** | Base58 | Base58 (64字节: 32私钥+32公钥) | 兼容 Phantom/Solflare 导入 |
 
-### 2.5 示例输出（中文界面）
+### 2.6 示例输出（中文界面）
 
 ```
 $ java -jar target/hy-wallet-generate.jar

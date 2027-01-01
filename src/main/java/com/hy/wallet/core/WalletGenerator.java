@@ -2,6 +2,7 @@ package com.hy.wallet.core;
 
 import com.hy.wallet.i18n.Language;
 import com.hy.wallet.i18n.Messages;
+import com.hy.wallet.model.Chain;
 import com.hy.wallet.model.WalletInfo;
 import com.hy.wallet.services.BTCService;
 import com.hy.wallet.services.ETHService;
@@ -15,7 +16,9 @@ import org.slf4j.LoggerFactory;
 
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Core wallet generation class.
@@ -41,6 +44,16 @@ public class WalletGenerator {
      * @return the packaged wallet information
      */
     public WalletInfo generateOne(Language lang) {
+        return generateOne(lang, Chain.all());
+    }
+
+    /**
+     * Generate a single wallet, deriving only requested chains.
+     * @param lang exception message language
+     * @param requestedChains chains to derive
+     * @return the packaged wallet information
+     */
+    public WalletInfo generateOne(Language lang, Set<Chain> requestedChains) {
         try {
             // 1) generate 128-bit entropy (12 words)
             byte[] entropy = new byte[16];
@@ -54,32 +67,36 @@ public class WalletGenerator {
             DeterministicSeed seed = new DeterministicSeed(mnemonic, null, "", 0L);
             byte[] seedBytes = seed.getSeedBytes();
 
-            // 4) generate addresses and private keys for all chains (default index=0)
+            // 4) generate addresses and private keys for selected chains (default index=0)
             WalletInfo info = new WalletInfo();
             info.setMnemonic(mnemonic);
+            Set<Chain> chains = new LinkedHashSet<>(Chain.resolve(requestedChains));
 
-            // BTC: Legacy & Native SegWit
-            BTCService.BtcPair legacy = BTCService.generateLegacy(seedBytes, 0);
-            BTCService.BtcPair segwit = BTCService.generateSegwit(seedBytes, 0);
-            info.setBtcLegacyAddress(legacy.address());
-            info.setBtcLegacyWif(legacy.wif());
-            info.setBtcSegwitAddress(segwit.address());
-            info.setBtcSegwitWif(segwit.wif());
-
-            // ETH
-            ETHService.EthPair ethPair = ETHService.generateEth(seedBytes, 0);
-            info.setEthAddress(ethPair.address());
-            info.setEthPrivateHex(ethPair.privateHex());
-
-            // SOL
-            SolanaService.SolPair solPair = SolanaService.generateSol(seedBytes, 0);
-            info.setSolAddress(solPair.address());
-            info.setSolPrivate(solPair.privateEncoded());
-
-            // TRON
-            TronService.TronPair tronPair = TronService.generateTron(seedBytes, 0, lang);
-            info.setTronAddress(tronPair.address());
-            info.setTronPrivateHex(tronPair.privateHex());
+            if (chains.remove(Chain.BTC_LEGACY)) {
+                BTCService.BtcPair legacy = BTCService.generateLegacy(seedBytes, 0);
+                info.setBtcLegacyAddress(legacy.address());
+                info.setBtcLegacyWif(legacy.wif());
+            }
+            if (chains.remove(Chain.BTC_SEGWIT)) {
+                BTCService.BtcPair segwit = BTCService.generateSegwit(seedBytes, 0);
+                info.setBtcSegwitAddress(segwit.address());
+                info.setBtcSegwitWif(segwit.wif());
+            }
+            if (chains.remove(Chain.ETH)) {
+                ETHService.EthPair ethPair = ETHService.generateEth(seedBytes, 0);
+                info.setEthAddress(ethPair.address());
+                info.setEthPrivateHex(ethPair.privateHex());
+            }
+            if (chains.remove(Chain.SOL)) {
+                SolanaService.SolPair solPair = SolanaService.generateSol(seedBytes, 0);
+                info.setSolAddress(solPair.address());
+                info.setSolPrivate(solPair.privateEncoded());
+            }
+            if (chains.remove(Chain.TRON)) {
+                TronService.TronPair tronPair = TronService.generateTron(seedBytes, 0, lang);
+                info.setTronAddress(tronPair.address());
+                info.setTronPrivateHex(tronPair.privateHex());
+            }
 
             return info;
         } catch (Exception e) {
@@ -104,9 +121,20 @@ public class WalletGenerator {
      * @return wallet list
      */
     public List<WalletInfo> generateBatch(int count, Language lang) {
+        return generateBatch(count, lang, Chain.all());
+    }
+
+    /**
+     * Batch generate multiple wallets for selected chains.
+     * @param count number of wallets to generate
+     * @param lang exception message language
+     * @param chains chains to derive
+     * @return wallet list
+     */
+    public List<WalletInfo> generateBatch(int count, Language lang, Set<Chain> chains) {
         List<WalletInfo> list = new ArrayList<>();
         for (int i = 0; i < count; i++) {
-            list.add(generateOne(lang));
+            list.add(generateOne(lang, chains));
         }
         return list;
     }
@@ -154,6 +182,19 @@ public class WalletGenerator {
      * @return wallet information
      */
     public WalletInfo generateFromMnemonic(List<String> mnemonic, int index, Language lang) {
+        return generateFromMnemonic(mnemonic, index, lang, Chain.all());
+    }
+
+    /**
+     * Generate a wallet at a specified index from a mnemonic and selected chains.
+     * @param mnemonic 12 English mnemonic words
+     * @param index address index
+     * @param lang exception message language
+     * @param requestedChains chains to derive
+     * @return wallet information
+     */
+    public WalletInfo generateFromMnemonic(List<String> mnemonic, int index, Language lang,
+                                           Set<Chain> requestedChains) {
         try {
             // BIP32 seed (empty passphrase)
             DeterministicSeed seed = new DeterministicSeed(mnemonic, null, "", 0L);
@@ -161,29 +202,33 @@ public class WalletGenerator {
 
             WalletInfo info = new WalletInfo();
             info.setMnemonic(mnemonic);
+            Set<Chain> chains = new LinkedHashSet<>(Chain.resolve(requestedChains));
 
-            // BTC: Legacy & Native SegWit
-            BTCService.BtcPair legacy = BTCService.generateLegacy(seedBytes, index);
-            BTCService.BtcPair segwit = BTCService.generateSegwit(seedBytes, index);
-            info.setBtcLegacyAddress(legacy.address());
-            info.setBtcLegacyWif(legacy.wif());
-            info.setBtcSegwitAddress(segwit.address());
-            info.setBtcSegwitWif(segwit.wif());
-
-            // ETH
-            ETHService.EthPair ethPair = ETHService.generateEth(seedBytes, index);
-            info.setEthAddress(ethPair.address());
-            info.setEthPrivateHex(ethPair.privateHex());
-
-            // SOL
-            SolanaService.SolPair solPair = SolanaService.generateSol(seedBytes, index);
-            info.setSolAddress(solPair.address());
-            info.setSolPrivate(solPair.privateEncoded());
-
-            // TRON
-            TronService.TronPair tronPair = TronService.generateTron(seedBytes, index, lang);
-            info.setTronAddress(tronPair.address());
-            info.setTronPrivateHex(tronPair.privateHex());
+            if (chains.remove(Chain.BTC_LEGACY)) {
+                BTCService.BtcPair legacy = BTCService.generateLegacy(seedBytes, index);
+                info.setBtcLegacyAddress(legacy.address());
+                info.setBtcLegacyWif(legacy.wif());
+            }
+            if (chains.remove(Chain.BTC_SEGWIT)) {
+                BTCService.BtcPair segwit = BTCService.generateSegwit(seedBytes, index);
+                info.setBtcSegwitAddress(segwit.address());
+                info.setBtcSegwitWif(segwit.wif());
+            }
+            if (chains.remove(Chain.ETH)) {
+                ETHService.EthPair ethPair = ETHService.generateEth(seedBytes, index);
+                info.setEthAddress(ethPair.address());
+                info.setEthPrivateHex(ethPair.privateHex());
+            }
+            if (chains.remove(Chain.SOL)) {
+                SolanaService.SolPair solPair = SolanaService.generateSol(seedBytes, index);
+                info.setSolAddress(solPair.address());
+                info.setSolPrivate(solPair.privateEncoded());
+            }
+            if (chains.remove(Chain.TRON)) {
+                TronService.TronPair tronPair = TronService.generateTron(seedBytes, index, lang);
+                info.setTronAddress(tronPair.address());
+                info.setTronPrivateHex(tronPair.privateHex());
+            }
 
             return info;
         } catch (Exception e) {
